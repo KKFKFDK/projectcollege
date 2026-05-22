@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Правила</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #111;
+            color: white;
+            font-family: Arial;
+        }
+
+        h1 {
+            color: #00ff99;
+        }
+
+        .rule {
+            background: #1f1f1f;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .rule h2 {
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Правила сервера</h1>
+
+    <div id="rules-container">
+        {% for rule in rules %}
+            <div class="rule">
+                <h2>{{ rule.title }}</h2>
+                <p>{{ rule.content }}</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <script src="{{ url_for('static', filename='js/rules.js') }}"></script>
+</body>
+</html>
