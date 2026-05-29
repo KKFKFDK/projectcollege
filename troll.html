@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Регистрация</title>
+
+<style>
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  height: 100vh;
+  background: #f2f2f2;
+}
+
+h1 {
+  text-align: center;
+  margin-top: 30px;
+}
+
+#app {
+  padding: 20px;
+  background: white;
+  border: 2px solid #ccc;
+  width: 360px;
+  border-radius: 10px;
+  cursor: grab;
+  position: absolute;
+  left: 50px;
+  top: 120px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.15);
+}
+
+input {
+  margin-top: 10px;
+  padding: 8px;
+  width: 95%;
+  font-size: 16px;
+}
+
+button {
+  margin-top: 15px;
+  padding: 10px 15px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.answers {
+  text-align: left;
+  margin-top: 15px;
+}
+
+.answers label {
+  display: block;
+  margin: 10px 0;
+  cursor: pointer;
+}
+
+.rotate180 {
+  animation: spin180 2s ease-in-out;
+}
+
+@keyframes spin180 {
+
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+#frog {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+}
+
+#tongue {
+  position: fixed;
+  height: 6px;
+  background: red;
+  transform-origin: 0 50%;
+  pointer-events: none;
+  z-index: 999;
+}
+
+.centered {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  cursor: default !important;
+}
+
+.rule {
+  margin: 8px 0;
+  padding: 6px;
+  border-radius: 6px;
+  background: #eee;
+}
+
+.rule.ok {
+  background: #c8ffd0;
+}
+
+.rule.bad {
+  background: #ffd0d0;
+}
+
+#rulesBox {
+  max-height: 300px;
+  overflow-y: auto;
+  margin-top: 15px;
+}
+
+.phone-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.phone-btn {
+
+  height: 70px;
+  font-size: 28px;
+  border-radius: 12px;
+  border: none;
+  background: #ddd;
+  transition: 0.1s;
+}
+
+.phone-btn:hover {
+  transform: scale(1.1) rotate(
+    calc(
+      (random() - 0.5) * 10deg
+    )
+  );
+}
+
+</style>
+</head>
+<body>
+
+<h1 id="title">Регистрация пользователя</h1>
+
+<div id="frog">
+
+  <img
+    src="https://avatars.mds.yandex.net/i?id=0c54324b531cb0a976816829a616f570-5589469-images-thumbs&n=13"
+    width="120"
+  >
+
+</div>
+
+<div id="tongue"></div>
+<div id="app"></div>
+
+<script>
+
+let step = 0;
+let phone = "";
+let shuffledNumbers = [];
+let finalCaptchaStep = 0;
+
+const app = document.getElementById("app");
+const frog = document.getElementById("frog");
+const tongue = document.getElementById("tongue");
+const title = document.getElementById("title");
+
+const passwordRules = [
+
+  {
+    text: "Минимум 8 символов",
+    check: p => p.length >= 8
+  },
+
+  {
+    text: "Есть заглавная буква",
+    check: p => /[A-ZА-Я]/.test(p)
+  },
+
+  {
+    text: "Есть маленькая буква",
+    check: p => /[a-zа-я]/.test(p)
+  },
+
+  {
+    text: "Есть цифра",
+    check: p => /\d/.test(p)
+  },
+
+  {
+    text: "Есть спецсимвол",
+    check: p => /[!@#$%^&*]/.test(p)
+  },
+
+  {
+    text: "Есть слово frog",
+    check: p => p.toLowerCase().includes("frog")
+  },
+
+  {
+    text: "Сумма цифр = 25",
+    check: p => {
+
+      let nums = p.match(/\d/g);
+
+      if (!nums) return false;
+
+      let sum =
+        nums.reduce((a,b)=>
+          a + Number(b),0);
+
+      return sum === 25;
+    }
+  },
+
+  {
+    text: "Есть эмодзи",
+    check: p =>
+      /😀|😂|😎|🐸|🔥/.test(p)
+  },
+
+  {
+    text: "Есть римское число",
+    check: p =>
+      /I|V|X|L|C|D|M/.test(p)
+  },
+
+  {
+    text: "Есть название месяца",
+    check: p =>
+      /january|february|march|april|may|june|july|august|september|october|november|december/i
+      .test(p)
+  },
+
+  {
+    text: "Есть символ ?",
+    check: p => p.includes("?")
+  },
+
+  {
+    text: "Есть число 2025",
+    check: p => p.includes("2025")
+  },
+
+  {
+    text: "Нет пробелов",
+    check: p => !p.includes(" ")
+  },
+
+  {
+    text: "Есть цвет",
+    check: p =>
+      /red|green|blue|black|white/i
+      .test(p)
+  },
+
+  {
+    text: "Есть имя Bob",
+    check: p =>
+      /bob/i.test(p)
+  },
+
+  {
+    text: "Есть число больше 50",
+    check: p => {
+
+      let nums = p.match(/\d+/g);
+
+      if (!nums) return false;
+
+      return nums.some(
+        n => Number(n) > 50
+      );
+    }
+  },
+
+  {
+    text: "Есть 🐸",
+    check: p => p.includes("🐸")
+  },
+
+  {
+    text: "Минимум 2 спецсимвола",
+    check: p => {
+
+      let m =
+        p.match(/[!@#$%^&*]/g);
+
+      return m && m.length >= 2;
+    }
+  },
+
+  {
+    text: "Пароль заканчивается на !",
+    check: p => p.endsWith("!")
+  },
+
+  {
+    text: "Длина больше 20",
+    check: p => p.length > 20
+  }
+
+];
+
+function shuffleNumbers() {
+
+  shuffledNumbers =
+    [...Array(10).keys()]
+    .sort(() => Math.random() - 0.5);
+
+  shuffledNumbers.push("⌫");
+}
+
+function render() {
+
+  app.classList.remove("rotate180");
+
+  app.innerHTML = "";
+
+  // шаг 1
+  if (step === 0) {
+
+    app.classList.remove("centered");
+
+    app.style.left = "50px";
+    app.style.top = "120px";
+
+    app.innerHTML = `
+      <p>Регистрация пользователя</p>
+
+      <p>Введите имя:</p>
+
+      <input id="name">
+
+      <button onclick="nextStep()">
+        Далее
+      </button>
+    `;
+
+    setTimeout(frogAttack, 2000);
+  }
+
+  // шаг 2
+  if (step === 1) {
+
+    app.classList.add("rotate180");
+
+    app.innerHTML = `
+      <p>2 + 2 * 2 = ?</p>
+
+      <input id="math">
+
+      <button onclick="checkMath()">
+        Проверить
+      </button>
+    `;
+
+    setTimeout(() => {
+
+      app.classList.remove(
+        "rotate180"
+      );
+
+    }, 2000);
+  }
+
+  // капча 1
+  if (step === 2) {
+
+    frog.style.display = "none";
+    tongue.style.display = "none";
+    title.style.display = "none";
+
+    app.classList.add("centered");
+
+    app.innerHTML = `
+      <h2>Капча</h2>
+
+      <p>Что на фото?</p>
+
+      <img
+        src="https://avatars.mds.yandex.net/i?id=36246f702872f3c6093a6b1ee41f6a549d1dbd72-4353974-images-thumbs&n=13"
+      >
+
+      <div class="answers">
+
+        <label>
+          <input
+            type="radio"
+            name="q1"
+            value="1"
+          >
+          Маями
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="q1"
+            value="2"
+          >
+          Гавайи
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="q1"
+            value="3"
+          >
+          Тайланд
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="q1"
+            value="4"
+          >
+          Ничего
+        </label>
+
+      </div>
+
+      <button onclick="checkCaptcha1()">
+        Далее
+      </button>
+    `;
+  }
+
+  // капча 2
+  if (step === 3) {
+
+    app.classList.add("centered");
+
+    app.innerHTML = `
+      <h2>Капча</h2>
+
+      <p>Что на фото?</p>
+
+      <img
+        src="https://i.pinimg.com/originals/be/a1/e4/bea1e469c8529774123a31214657d06c.jpg"
+      >
+
+      <div class="answers">
+
+        <label>
+          <input
+            type="radio"
+            name="q2"
+            value="1"
+          >
+          Арбуз
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="q2"
+            value="2"
+          >
+          Арбуз
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="q2"
+            value="3"
+          >
+          Арбуз
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="q2"
+            value="4"
+          >
+          Мяч
+        </label>
+
+      </div>
+
+      <button onclick="checkCaptcha2()">
+        Готово
+      </button>
+    `;
+  }
+
+  // пароль
+  if (step === 4) {
+
+    app.classList.add("centered");
+
+    app.innerHTML = `
+
+      <h2>Password Game</h2>
+
+      <p>
+        Придумайте пароль,
+        который подходит под
+        все 20 правил
+      </p>
+
+      <input
+        id="passwordInput"
+        type="text"
+        placeholder="Введите пароль"
+        oninput="checkPasswordRules()"
+      >
+
+      <div id="rulesBox"></div>
+
+    `;
+
+    renderRules("");
+  }
+
+  // телефон
+  if (step === 5) {
+
+    app.classList.add("centered");
+
+    shuffleNumbers();
+
+    app.innerHTML = `
+
+      <h2>Подтверждение телефона</h2>
+
+      <p>
+        Введите номер телефона
+        нажатием кнопок
+      </p>
+
+      <div
+        style="
+          font-size:28px;
+          margin:20px 0;
+          min-height:40px;
+          letter-spacing:3px;
+          word-break:break-all;
+          background:#eee;
+          padding:10px;
+          border-radius:10px;
+        "
+      >
+        ${phone}
+      </div>
+
+      <div class="phone-grid">
+
+        ${shuffledNumbers.map(n => `
+
+          <button
+            class="phone-btn"
+            onclick="pressNumber('${n}')"
+          >
+            ${n}
+          </button>
+
+        `).join("")}
+
+      </div>
+
+    `;
+  }
+
+  // финальная капча
+  if (step === 6) {
+
+    app.classList.add("centered");
+
+    const captchaData = [
+
+      {
+        img: "https://avatars.mds.yandex.net/i?id=d1e03be8ec4a5cff2d1f45b9a8691858_l-5013945-images-thumbs&n=13",
+        answer: "жёлтый банан"
+      },
+
+      {
+        img: "https://avatars.mds.yandex.net/i?id=7476c87ab902a4bc3aba3378be6e5595cdb1e0ad-4100751-images-thumbs&n=13",
+        answer: "зелёное яблоко"
+      },
+
+      {
+        img: "https://avatars.mds.yandex.net/i?id=02795bc0c071cb9e07a3823a59d519efe5742f58-5094289-images-thumbs&n=13",
+        answer: "квадрат"
+      }
+
+    ];
+
+    const current =
+      captchaData[finalCaptchaStep];
+
+    app.innerHTML = `
+
+      <h2>Финальная капча</h2>
+
+      <p>Что на фото?</p>
+
+      <img
+        src="${current.img}"
+      >
+
+      <input
+        id="finalAnswer"
+        placeholder="Введите ответ"
+      >
+
+      <button onclick="checkFinalCaptcha()">
+        Ответить
+      </button>
+
+      <div
+        id="captchaResult"
+        style="
+          margin-top:15px;
+          font-weight:bold;
+        "
+      ></div>
+
+    `;
+  }
+
+  // финал
+  if (step === 7) {
+
+    app.classList.add("centered");
+
+    app.innerHTML = `
+      <h2>
+        Регистрация завершена ✅
+      </h2>
+
+      <h3 style="margin-top:25px;">
+        Вам понравился сайт?
+      </h3>
+
+      <div
+        style="
+          margin-top:30px;
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          width:100%;
+          position:relative;
+          height:200px;
+        "
+      >
+
+        <button
+          onclick="likeSite()"
+          style="
+            background:green;
+            color:white;
+            border:none;
+            border-radius:12px;
+            width:220px;
+            height:90px;
+            font-size:40px;
+            font-weight:bold;
+          "
+        >
+          ДА
+        </button>
+
+        <button
+          id="noBtn"
+          style="
+            background:red;
+            color:white;
+            border:none;
+            border-radius:6px;
+            width:45px;
+            height:22px;
+            font-size:10px;
+            position:absolute;
+            right:20px;
+            bottom:20px;
+          "
+        >
+          нет
+        </button>
+
+      </div>
+    `;
+
+    setTimeout(() => {
+
+      const noBtn =
+        document.getElementById(
+          "noBtn"
+        );
+
+      noBtn.addEventListener(
+        "mouseenter",
+        moveNoButton
+      );
+
+      noBtn.addEventListener(
+        "mousedown",
+        moveNoButton
+      );
+
+    }, 50);
+  }
+}
+
+function pressNumber(n) {
+
+  if (n === "⌫") {
+
+    phone = phone.slice(0, -1);
+
+  } else {
+
+    if (phone.length >= 11) return;
+
+    phone += n;
+  }
+
+  if (phone.length >= 11) {
+
+    setTimeout(() => {
+
+      step = 6;
+      finalCaptchaStep = 0;
+
+      render();
+
+    }, 800);
+  }
+
+  render();
+}
+
+function checkFinalCaptcha() {
+
+  const captchaData = [
+
+    {
+      answer: "жёлтый банан"
+    },
+
+    {
+      answer: "зелёное яблоко"
+    },
+
+    {
+      answer: "квадрат"
+    }
+
+  ];
+
+  const input =
+    document.getElementById(
+      "finalAnswer"
+    ).value
+      .trim()
+      .toLowerCase();
+
+  const correct =
+    captchaData[
+      finalCaptchaStep
+    ].answer.toLowerCase();
+
+  const result =
+    document.getElementById(
+      "captchaResult"
+    );
+
+  if (input === correct) {
+
+    result.innerHTML =
+      "✅ Верно";
+
+  } else {
+
+    result.innerHTML =
+      "❌ Неверно<br>Правильный ответ: "
+      + captchaData[
+          finalCaptchaStep
+        ].answer;
+  }
+
+  setTimeout(() => {
+
+    finalCaptchaStep++;
+
+    if (finalCaptchaStep >= 3) {
+
+      step = 7;
+
+    }
+
+    render();
+
+  }, 3000);
+}
+
+function renderRules(password) {
+
+  const box =
+    document.getElementById(
+      "rulesBox"
+    );
+
+  if (!box) return;
+
+  box.innerHTML = "";
+
+  let passed = 0;
+
+  passwordRules.forEach(rule => {
+
+    const ok =
+      rule.check(password);
+
+    if (ok) passed++;
+
+    const div =
+      document.createElement("div");
+
+    div.className =
+      "rule " +
+      (ok ? "ok" : "bad");
+
+    div.innerHTML =
+      (ok ? "✅ " : "❌ ")
+      + rule.text;
+
+    box.appendChild(div);
+  });
+
+  if (
+    passed ===
+    passwordRules.length
+  ) {
+
+    setTimeout(() => {
+
+      step = 5;
+
+      render();
+
+    }, 1000);
+  }
+}
+
+function checkPasswordRules() {
+
+  const password =
+    document.getElementById(
+      "passwordInput"
+    ).value;
+
+  renderRules(password);
+}
+
+function nextStep() {
+
+  step = 1;
+
+  render();
+}
+
+function checkMath() {
+
+  let v =
+    document.getElementById(
+      "math"
+    ).value;
+
+  if (v == "6") {
+
+    step = 2;
+
+    render();
+
+  } else {
+
+    alert("Неверный ответ");
+
+    step = 0;
+
+    render();
+  }
+}
+
+function frogAttack() {
+
+  const frogRect =
+    frog.getBoundingClientRect();
+
+  const targetRect =
+    app.getBoundingClientRect();
+
+  const x1 =
+    frogRect.left + 60;
+
+  const y1 =
+    frogRect.top + 90;
+
+  const x2 =
+    targetRect.left + 40;
+
+  const y2 =
+    targetRect.top + 20;
+
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+
+  const length =
+    Math.sqrt(dx * dx + dy * dy);
+
+  const angle =
+    Math.atan2(dy, dx);
+
+  tongue.style.left =
+    x1 + "px";
+
+  tongue.style.top =
+    y1 + "px";
+
+  tongue.style.width =
+    "0px";
+
+  tongue.style.transform =
+    `rotate(${angle}rad)`;
+
+  tongue.style.transition =
+    "width 3s linear";
+
+  setTimeout(() => {
+
+    tongue.style.width =
+      length + "px";
+
+  }, 50);
+
+  setTimeout(() => {
+
+    const rect =
+      app.getBoundingClientRect();
+
+    app.style.position =
+      "fixed";
+
+    app.style.left =
+      rect.left + "px";
+
+    app.style.top =
+      rect.top + "px";
+    app.style.transform =
+      "none";
+    app.style.transition =
+      "all 2.5s ease-in-out";
+
+    app.offsetWidth;
+
+    tongue.style.transition =
+      "width 2.5s ease-in-out";
+
+    tongue.style.width =
+      "0px";
+
+    app.style.left =
+      (x1 - rect.width / 2)
+      + "px";
+
+    app.style.top =
+      (y1 - rect.height / 2)
+      + "px";
+
+  }, 3000);
+}
+
+function checkCaptcha1() {
+
+  const answer =
+    document.querySelector(
+      'input[name="q1"]:checked'
+    );
+
+  if (!answer) {
+
+    alert("Выберите ответ");
+
+    return;
+  }
+
+  if (answer.value == "4") {
+
+    step = 3;
+
+    render();
+
+  } else {
+
+    alert("Неверная капча");
+  }
+}
+
+function checkCaptcha2() {
+
+  const answer =
+    document.querySelector(
+      'input[name="q2"]:checked'
+    );
+
+  if (!answer) {
+
+    alert("Выберите ответ");
+
+    return;
+  }
+
+  if (answer.value == "4") {
+
+    step = 4;
+
+    render();
+
+  } else {
+
+    alert("Неверная капча");
+  }
+}
+
+function likeSite() {
+
+  app.innerHTML = `
+    <h1 style="color:green;">
+      Урааааа ❤️
+    </h1>
+  `;
+}
+
+function moveNoButton() {
+
+  const btn =
+    document.getElementById(
+      "noBtn"
+    );
+
+  const maxX =
+    window.innerWidth - 80;
+
+  const maxY =
+    window.innerHeight - 50;
+
+  const x =
+    Math.random() * maxX;
+
+  const y =
+    Math.random() * maxY;
+
+  btn.style.left =
+    x + "px";
+
+  btn.style.top =
+    y + "px";
+}
+
+render();
+
+</script>
+
+
+</body>
+</html>
